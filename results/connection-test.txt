@@ -1,0 +1,8 @@
+STATUS: ONLINE
+2026-12-11T18:21:40+03:00
+Linux 6.17.0-41-generic
+               всего        занят        своб      общая  буф/врем.   доступно
+Память:         60Gi       2,5Gi       6,6Gi       5,1Mi        51Gi        57Gi
+Подкачка:      8,0Gi       360Ki       8,0Gi
+name, memory.total [MiB]
+NVIDIA GeForce RTX 3050, 8192 MiB
