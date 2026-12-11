@@ -1,0 +1,43 @@
+{
+  "job_id": "smollm-preflight-001",
+  "host": "denis-supercomp",
+  "started": "2026-12-11T15:34:59.624482+00:00",
+  "results": [
+    {
+      "action": "cpu",
+      "stdout": "Architecture:                            x86_64\nCPU op-mode(s):                          32-bit, 64-bit\nAddress sizes:                           46 bits physical, 48 bits virtual\nByte Order:                              Little Endian\nCPU(s):                                  36\nOn-line CPU(s) list:                     0-35\nVendor ID:                               GenuineIntel\nModel name:                              Intel(R) Xeon(R) CPU E5-2697 v4 @ 2.30GHz\nCPU family:                              6\nModel:                                   79\nThread(s) per core:                      2\nCore(s) per socket:                      18\nSocket(s):                               1\nStepping:                                1\nCPU(s) scaling MHz:                      35%\nCPU max MHz:                             3600.0000\nCPU min MHz:                             1200.0000\nBogoMIPS:                                4588.91\nFlags:                                   fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush dts acpi mmx fxsr sse sse2 ss ht tm pbe syscall nx pdpe1gb rdtscp lm constant_tsc arch_perfmon pebs bts rep_good nopl xtopology nonstop_tsc cpuid aperfmperf pni pclmulqdq dtes64 monitor ds_cpl vmx smx est tm2 ssse3 sdbg fma cx16 xtpr pdcm pcid dca sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand lahf_lm abm 3dnowprefetch cpuid_fault epb cat_l3 cdp_l3 pti intel_ppin ssbd ibrs ibpb stibp tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 hle avx2 smep bmi2 erms invpcid rtm cqm rdt_a rdseed adx smap intel_pt xsaveopt cqm_llc cqm_occup_llc cqm_mbm_total cqm_mbm_local dtherm ida arat pln pts vnmi md_clear flush_l1d\nVirtualization:                          VT-x\nL1d cache:                               576 KiB (18 instances)\nL1i cache:                               576 KiB (18 instances)\nL2 cache:                                4.5 MiB (18 instances)\nL3 cache:                                45 MiB (1 instance)\nNUMA node(s):                            1\nNUMA node0 CPU(s):                       0-35\nVulnerability Gather data sampling:      Not affected\nVulnerability Ghostwrite:                Not affected\nVulnerability Indirect target selection: Not affected\nVulnerability Itlb multihit:             KVM: Mitigation: Split huge pages\nVulnerability L1tf:                      Mitigation; PTE Inversion; VMX conditional cache flushes, SMT vulnerable\nVulnerability Mds:                       Mitigation; Clear CPU buffers; SMT vulnerable\nVulnerability Meltdown:                  Mitigation; PTI\nVulnerability Mmio stale data:           Mitigation; Clear CPU buffers; SMT vulnerable\nVulnerability Old microcode:             Not affected\nVulnerability Reg file data sampling:    Not affected\nVulnerability Retbleed:                  Not affected\nVulnerability Spec rstack overflow:      Not affected\nVulnerability Spec store bypass:         Mitigation; Speculative Store Bypass disabled via prctl\nVulnerability Spectre v1:                Mitigation; usercopy/swapgs barriers and __user pointer sanitization\nVulnerability Spectre v2:                Mitigation; Retpolines; IBPB conditional; IBRS_FW; STIBP conditional; RSB filling; PBRSB-eIBRS Not affected; BHI Not affected\nVulnerability Srbds:                     Not affected\nVulnerability Tsa:                       Not affected\nVulnerability Tsx async abort:           Mitigation; Clear CPU buffers; SMT vulnerable\nVulnerability Vmscape:                   Mitigation; IBPB before exit to userspace\n",
+      "stderr": "",
+      "exit_code": 0,
+      "seconds": 0.018
+    },
+    {
+      "action": "gpu",
+      "stdout": "Fri Dec 11 18:34:59 2026       \n+-----------------------------------------------------------------------------------------+\n| NVIDIA-SMI 580.159.03             Driver Version: 580.159.03     CUDA Version: 13.0     |\n+-----------------------------------------+------------------------+----------------------+\n| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |\n| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |\n|                                         |                        |               MIG M. |\n|=========================================+========================+======================|\n|   0  NVIDIA GeForce RTX 3050        Off |   00000000:04:00.0 Off |                  N/A |\n|  0%   35C    P8            N/A  /  115W |       7MiB /   8192MiB |      0%      Default |\n|                                         |                        |                  N/A |\n+-----------------------------------------+------------------------+----------------------+\n\n+-----------------------------------------------------------------------------------------+\n| Processes:                                                                              |\n|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |\n|        ID   ID                                                               Usage      |\n|=========================================================================================|\n|  No running processes found                                                             |\n+-----------------------------------------------------------------------------------------+\n",
+      "stderr": "",
+      "exit_code": 0,
+      "seconds": 0.057
+    },
+    {
+      "action": "ram",
+      "stdout": "               total        used        free      shared  buff/cache   available\nMem:            60Gi       1.8Gi       7.9Gi       5.1Mi        51Gi        58Gi\nSwap:          8.0Gi       360Ki       8.0Gi\n",
+      "stderr": "",
+      "exit_code": 0,
+      "seconds": 0.003
+    },
+    {
+      "action": "disk_usage",
+      "stdout": "Filesystem     Type      Size  Used Avail Use% Mounted on\n/dev/sda3      ext4      232G  143G   77G  66% /\nefivarfs       efivarfs  256K  159K   93K  64% /sys/firmware/efi/efivars\n/dev/sda1      vfat      511M  6.3M  505M   2% /boot/efi\n/dev/sdb1      ext4      916G  480G  391G  56% /mnt/storage\n/dev/nvme0n1p1 ext4      469G  139G  307G  32% /mnt/fast\n",
+      "stderr": "",
+      "exit_code": 0,
+      "seconds": 0.001
+    },
+    {
+      "action": "disks",
+      "stdout": "NAME        TYPE MODEL                  SIZE FSTYPE MOUNTPOINTS\nsda         disk YSSDJQB-256GSQ       238.5G        \n├─sda1      part                        512M vfat   /boot/efi\n├─sda2      part                        2.1G ntfs   \n└─sda3      part                      235.9G ext4   /var/tmp\n                                                    /home/denis/github-agent\n                                                    /\nsdb         disk ST1000LM049-2GH172   931.5G        \n└─sdb1      part                      931.5G ext4   /mnt/storage\nnvme0n1     disk Netac NVMe SSD 512GB 476.9G        \n└─nvme0n1p1 part                      476.9G ext4   /mnt/fast\n",
+      "stderr": "",
+      "exit_code": 0,
+      "seconds": 0.011
+    }
+  ],
+  "finished": "2026-12-11T15:34:59.714416+00:00"
+}
