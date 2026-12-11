@@ -29,7 +29,12 @@ def ask(model,prompt,timeout):
         log(f"Requesting {model}")
         raw=call(model,prompt,timeout).strip()
         m=re.fullmatch(r"```(?:json)?\s*(.*?)\s*```",raw,re.S)
-        action=json.loads(m.group(1) if m else raw)
+        payload=m.group(1) if m else raw
+        # Accept a complete first object, never execute trailing model output.
+        payload=payload.lstrip()
+        action,end=json.JSONDecoder().raw_decode(payload)
+        if payload[end:].strip():
+            log("Ignoring trailing model output after first JSON object")
         if not isinstance(action,dict):raise ValueError("expected object")
         return action
     finally:
@@ -58,20 +63,29 @@ def main():
     p.add_argument("--execute",action="store_true")
     p.add_argument("--timeout",type=int,default=900)
     p.add_argument("--steps",type=int,default=20)
+    p.add_argument("--resume",type=pathlib.Path)
     a=p.parse_args()
     if not a.execute:p.error("--execute required; ultra sends task and experiment outputs to cloud")
     if not 30<=a.timeout<=86400 or not 1<=a.steps<=200:p.error("invalid limits")
     for tool in ("bwrap","prlimit","bash"):
         if not shutil.which(tool):p.error("missing "+tool)
     root=pathlib.Path.home()/"lab-runs"/datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-    root.mkdir(parents=True,mode=0o700)
-    work=root/"work";work.mkdir()
+    if a.resume:
+        root=a.resume.resolve()
+        if root.parent != (pathlib.Path.home()/"lab-runs").resolve() or not (root/"work").is_dir():
+            p.error("resume must point to an existing lab run directory")
+        work=root/"work"
+    else:
+        root.mkdir(parents=True,mode=0o700)
+        work=root/"work";work.mkdir()
     log(f"Workspace: {work}; agent={a.agent}; steps={a.steps}")
-    (root/"task.txt").write_text(a.task)
+    (root/("resume-task.txt" if a.resume else "task.txt")).write_text(a.task)
     deadline=time.monotonic()+a.timeout
     if a.agent=="ultra":
         subprocess.run([str(pathlib.Path.home()/"bin/gigachat-start")],check=True,timeout=min(60,a.timeout))
     history=[];seen={};errors=0
+    if a.resume and (root/"history.jsonl").exists():
+        history=[json.loads(line) for line in (root/"history.jsonl").read_text().splitlines() if line.strip()]
     rules="""You are an autonomous Linux research agent. Return exactly one JSON object, no prose.
 Actions: {"action":"shell","command":"bash command"} executes in isolated /work, no network.
 {"action":"delegate","task":"small concrete coding task"} asks local GPT to propose ONE shell command, which is executed in the same sandbox.
