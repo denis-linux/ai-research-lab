@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Bounded local kernel search. Generated C is never executed outside bwrap."""
-import argparse, datetime, json, math, os, pathlib, re, secrets, shutil, statistics, subprocess, tempfile, time, threading
+import argparse, datetime, json, math, os, pathlib, re, secrets, shutil, statistics, subprocess, tempfile, time, threading, urllib.request, urllib.error
 HERE=pathlib.Path(__file__).resolve().parent
 
 def log(message):
@@ -21,6 +21,40 @@ def run(args, timeout, **kw):
         stop.set()
         worker.join()
         log(f"GPT request ended after {time.monotonic()-started:.1f}s")
+
+def cloud(model,prompt,timeout):
+    started=time.monotonic()
+    stop=threading.Event()
+    def heartbeat():
+        while not stop.wait(10):
+            log(f"{model}: waiting {time.monotonic()-started:.0f}s")
+    worker=threading.Thread(target=heartbeat,daemon=True)
+    worker.start()
+    try:
+        starter=pathlib.Path.home()/"bin/gigachat-start"
+        subprocess.run([str(starter)],check=True,timeout=min(60,timeout),stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        key=(pathlib.Path.home()/"gigachat-gateway/proxy.key").read_text().strip()
+        payload={"model":model,"messages":[{"role":"system","content":"You are a C11 performance researcher. Return only a single fenced C code block. No tools."},{"role":"user","content":prompt}],"temperature":0.3,"stream":False,"max_tokens":4096}
+        req=urllib.request.Request("http://127.0.0.1:8090/v1/chat/completions",data=json.dumps(payload).encode(),headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"})
+        with urllib.request.urlopen(req,timeout=min(180,timeout)) as response:
+            result=json.load(response)
+        choice=result["choices"][0]
+        if choice.get("finish_reason")=="length": raise ValueError("cloud token limit")
+        return choice["message"]["content"]
+    except (OSError,ValueError,KeyError,IndexError,TypeError,subprocess.SubprocessError) as e:
+        raise ValueError(f"{model} request failed: {type(e).__name__} {getattr(e,'code','')}") from None
+    finally:
+        stop.set()
+        worker.join()
+        log(f"{model}: request ended after {time.monotonic()-started:.1f}s")
+
+def extract(answer):
+    if not isinstance(answer,str): raise ValueError("empty model response")
+    m=re.fullmatch(r"\s*```(?:c|C|c11)?\s*\n(.*?)```\s*",answer,re.S)
+    if not m: raise ValueError("expected single fenced C block")
+    candidate=m.group(1)
+    if len(candidate)>24000: raise ValueError("source too large")
+    return candidate
 
 def sandbox(work, args, timeout):
     cmd=["bwrap","--unshare-all","--die-with-parent","--new-session","--clearenv",
@@ -70,6 +104,7 @@ def main():
     p.add_argument("--iterations",type=int,default=100)
     p.add_argument("--goal",default="Optimize ternary int8 dot product for Broadwell AVX2")
     p.add_argument("--out",type=pathlib.Path,default=pathlib.Path.home()/"autoresearch-runs")
+    p.add_argument("--mode",choices=["hybrid","local"],default="hybrid")
     a=p.parse_args()
     if not 0<a.hours<=24 or not 1<=a.iterations<=1000: p.error("hours 0..24, iterations 1..1000")
     for tool in ("bwrap","gcc","prlimit","gpt"):
@@ -79,6 +114,7 @@ def main():
     log(f"Run: {root}")
     log(f"Goal: {a.goal}")
     log(f"Budget: {a.hours} hours / {a.iterations} iterations")
+    log(f"Mode: {a.mode}; hybrid sends experimental code, goal and timings to GigaChat")
     log("Starting baseline; sandbox enabled")
     best=(HERE/"baseline.c").read_text()
     seeds=[secrets.randbits(32) for _ in range(3)]
@@ -90,7 +126,7 @@ def main():
     history=[]
     env=os.environ.copy()
     env.setdefault("GPT_PORT","8091");env.setdefault("CTX","32768");env.setdefault("CPU_MOE","14")
-    env.setdefault("EFFORT","medium");env.setdefault("TOKENS","8192");env.setdefault("THINK","0")
+    env.setdefault("EFFORT","low");env.setdefault("TOKENS","2048");env.setdefault("THINK","0")
     def record(row):
         history.append(row)
         with (root/"history.jsonl").open("a") as f:f.write(json.dumps(row)+"\n")
@@ -105,20 +141,36 @@ Optimize for Intel Broadwell AVX2. No main, I/O, globals with mutable state, thr
 Recent measurements (seconds per call): {json.dumps(history[-3:])[:2000]}
 Try a materially different optimization. Handle tails and -128 correctly."""
         log(f"Iteration {i}/{a.iterations}; remaining {remaining/60:.1f} min")
-        log(f"Requesting C code from local GPT on port {env['GPT_PORT']} (effort={env['EFFORT']})")
+        log("Requesting candidate from "+("GigaChat-3-Ultra" if a.mode=="hybrid" else "local GPT"))
         row={"iteration":i}
         try:
-            r=run(["gpt",prompt],min(900,remaining-60),env=env)
-            if r.returncode: raise ValueError(f"model failed: exit {r.returncode}; see client output above")
-            m=re.fullmatch(r"\s*```(?:c|C|c11)?\s*\n(.*?)```\s*",r.stdout,re.S)
-            if not m: raise ValueError("expected single fenced C block")
-            candidate=m.group(1)
-            if len(candidate)>24000: raise ValueError("source too large")
+            candidate=None
+            if a.mode=="hybrid":
+                try:
+                    candidate=extract(cloud("GigaChat-3-Ultra",prompt,min(180,remaining-60)))
+                    row["generator"]="GigaChat-3-Ultra"
+                except ValueError as e:
+                    log(str(e)+"; falling back to local GPT")
+            if candidate is None:
+                r=run(["gpt",prompt],min(900,max(1,deadline-time.monotonic()-60)),env=env)
+                if r.returncode: raise ValueError(f"model failed: exit {r.returncode}")
+                candidate=extract(r.stdout)
+                row["generator"]="local GPT"
             (root/f"candidate-{i:04}.c").write_text(candidate)
             # Fresh seeds and paired incumbent measurement each round.
             seeds=[secrets.randbits(32) for _ in range(3)]
             log(f"Candidate saved: candidate-{i:04}.c")
-            old=evaluate(best,seeds,"incumbent");new=evaluate(candidate,seeds,"candidate")
+            old=evaluate(best,seeds,"incumbent")
+            try:
+                new=evaluate(candidate,seeds,"candidate")
+            except ValueError as e:
+                if a.mode!="hybrid" or not str(e).startswith("compile:") or deadline-time.monotonic()<120: raise
+                log("Compilation failed; requesting one Lightning repair")
+                repaired=extract(cloud("GigaChat-3-Lightning",prompt+"\nRepair this candidate:\n"+candidate+"\nCompiler diagnostics:\n"+str(e),min(180,deadline-time.monotonic()-60)))
+                (root/f"candidate-{i:04}-repair.c").write_text(repaired)
+                row["repair"]="GigaChat-3-Lightning"
+                new=evaluate(repaired,seeds,"repaired candidate")
+                candidate=repaired
             speed=math.exp(statistics.mean(math.log(x/y) for x,y in zip(old,new)))
             accepted=speed>1.05 and all(y<=x*1.10 for x,y in zip(old,new))
             row.update(old=old,new=new,speedup=speed,accepted=accepted,seeds=seeds)
