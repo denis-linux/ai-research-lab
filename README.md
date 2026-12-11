@@ -252,3 +252,19 @@ tail -f "$HOME/autoresearch.log"
 ```
 
 Использует существующий gpt и порт 8091, medium, 8192 output, CTX=32768, CPU_MOE=14. Перед запуском убедиться, что старый сервер 8089 остановлен и long profile работает. Результаты ~/autoresearch-runs/<timestamp>: baseline.c, best.c, candidate-*.c, metadata.json, history.jsonl, report.json. Сравнение трех размеров 256/4096/65536, случайные тесты, три повторения на итерацию, пять на финал. Принимается улучшение геометрического среднего >5% без ухудшения отдельного размера >10%. Бюджет времени приблизительный (финальная проверка может выйти за него). Не запускает обучение весов, не меняет собственный код, не отправляет результаты в GitHub автоматически, не вызывает облако. На Xeon еще не проверено. Для строгого эксперимента нужны отдельная проверка, чередование порядка замеров, контроль частот и нагрузки, проверка памяти/UB и дополнительные тесты.
+
+
+### AutoResearch v0.2 — гибридный режим
+
+По умолчанию --mode hybrid: GigaChat-3-Ultra генерирует алгоритм с учетом истории измерений, GigaChat-3-Lightning один раз исправляет ошибку компиляции, локальная GPT (low, 2048 tokens) используется при ошибке Ultra. Прямой HTTP API через существующий gpt2giga :8090, без Hermes и доступа облачной модели к shell. Передаются цель, экспериментальный C-код, измерения и диагностика; не использовать конфиденциальные цели. Ключ читается локально и не выводится. --mode local исключает облачные вызовы. Логи показывают модель и ожидание, history.jsonl сохраняет generator/repair. Проверки Bubblewrap и критерии отбора не изменены. На Xeon v0.2 пока не проверена.
+
+```bash
+cd /mnt/fast/ai-research-lab
+git pull --ff-only
+export PATH="$HOME/bin:$PATH"
+python3 -m py_compile autoresearch/run.py
+python3 -u autoresearch/run.py --mode hybrid --hours 0.25 --iterations 2
+# После проверки, остановив предыдущий эксперимент:
+nohup python3 -u autoresearch/run.py --mode hybrid --hours 8 --iterations 100 > ~/autoresearch.log 2>&1 < /dev/null &
+tail -f ~/autoresearch.log
+```
