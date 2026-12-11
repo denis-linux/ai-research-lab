@@ -268,3 +268,16 @@ python3 -u autoresearch/run.py --mode hybrid --hours 0.25 --iterations 2
 nohup python3 -u autoresearch/run.py --mode hybrid --hours 8 --iterations 100 > ~/autoresearch.log 2>&1 < /dev/null &
 tail -f ~/autoresearch.log
 ```
+
+
+### Универсальная лаборатория — прямой API без Hermes
+
+```bash
+cd /mnt/fast/ai-research-lab
+git pull --ff-only
+export PATH="$HOME/bin:$PATH"
+python3 -m py_compile lab/run.py
+python3 -u lab/run.py --agent ultra --execute --steps 12 --timeout 900 "Создай C11 программу, скомпилируй и проверь результат"
+```
+
+Ultra выбирает shell/delegate/finish через JSON; delegate обращается к локальной GPT за одной командой. Все команды исполняются через Bubblewrap в отдельной /work без сети, с ограничениями ресурсов. --agent local исключает облачные вызовы. Задача и результаты команд в режиме ultra передаются облачному API, не использовать секреты. Журнал действий history.jsonl, файлы в ~/lab-runs/<run>/work. Повтор команды ограничен двумя попытками, три последовательные ошибки останавливают цикл. Завершение заявляет модель, независимой универсальной проверки успеха нет. GPU, сеть, внешние проекты внутри sandbox недоступны; не полноценная среда обучения. Версия требует проверки на Xeon.
