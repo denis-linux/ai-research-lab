@@ -1,0 +1,10 @@
+{
+  "actions": [
+    "cpu",
+    "gpu",
+    "ram",
+    "disk_usage",
+    "disks"
+  ],
+  "research_goal": "SmolLM2-360M-Instruct: supervised distillation for instruction understanding, using synthetic verified tasks. Preflight only; no training or downloads."
+}
