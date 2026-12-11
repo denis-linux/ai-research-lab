@@ -1,10 +1,26 @@
 #!/usr/bin/env python3
 """Bounded local kernel search. Generated C is never executed outside bwrap."""
-import argparse, datetime, json, math, os, pathlib, re, secrets, shutil, statistics, subprocess, tempfile, time
+import argparse, datetime, json, math, os, pathlib, re, secrets, shutil, statistics, subprocess, tempfile, time, threading
 HERE=pathlib.Path(__file__).resolve().parent
 
+def log(message):
+    print(f"[{datetime.datetime.now():%H:%M:%S}] {message}",flush=True)
+
 def run(args, timeout, **kw):
-    return subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout, **kw)
+    started=time.monotonic()
+    stop=threading.Event()
+    def heartbeat():
+        while not stop.wait(10):
+            log(f"GPT request pending: {time.monotonic()-started:.0f}s / {timeout:.0f}s timeout")
+    worker=threading.Thread(target=heartbeat,daemon=True)
+    worker.start()
+    try:
+        # Keep stdout clean for C parsing; expose client status on stderr.
+        return subprocess.run(args,text=True,stdout=subprocess.PIPE,stderr=None,timeout=timeout,**kw)
+    finally:
+        stop.set()
+        worker.join()
+        log(f"GPT request ended after {time.monotonic()-started:.1f}s")
 
 def sandbox(work, args, timeout):
     cmd=["bwrap","--unshare-all","--die-with-parent","--new-session","--clearenv",
@@ -21,15 +37,18 @@ def sandbox(work, args, timeout):
         out.seek(0);err.seek(0)
         return p.returncode,out.read(65536).decode(errors="replace"),err.read(8192).decode(errors="replace")
 
-def evaluate(source,seeds):
+def evaluate(source,seeds,label="benchmark"):
+    log(f"{label}: compiling C11 (-O3 -march=broadwell)")
     with tempfile.TemporaryDirectory(prefix="ar-") as d:
         w=pathlib.Path(d)
         (w/"candidate.c").write_text(source)
         shutil.copyfile(HERE/"harness.c",w/"harness.c")
         rc,out,err=sandbox(w,["gcc","-O3","-std=c11","-march=broadwell","-Wall","-Wextra","-Werror=implicit-function-declaration","harness.c","candidate.c","-o","bench"],30)
         if rc: raise ValueError("compile: "+err[-2000:])
+        log(f"{label}: compilation OK")
         rows=[]
-        for seed in seeds:
+        for index,seed in enumerate(seeds,1):
+            log(f"{label}: correctness + timing {index}/{len(seeds)}")
             rc,out,err=sandbox(w,["./bench",str(seed)],30)
             if rc: raise ValueError("test: "+err[-1000:])
             lines=out.strip().splitlines()
@@ -41,7 +60,9 @@ def evaluate(source,seeds):
                 if int(size)!=n or not math.isfinite(t) or t<=0: raise ValueError("invalid timing")
                 values.append(t)
             rows.append(values)
-        return [statistics.median(col) for col in zip(*rows)]
+        result=[statistics.median(col) for col in zip(*rows)]
+        log(f"{label}: passed; median ns/call = {[round(t*1e9,1) for t in result]}")
+        return result
 
 def main():
     p=argparse.ArgumentParser()
@@ -55,10 +76,13 @@ def main():
         if not shutil.which(tool): raise SystemExit("Missing "+tool)
     root=a.out.resolve()/datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     root.mkdir(parents=True)
-    print("Run:",root,flush=True)
+    log(f"Run: {root}")
+    log(f"Goal: {a.goal}")
+    log(f"Budget: {a.hours} hours / {a.iterations} iterations")
+    log("Starting baseline; sandbox enabled")
     best=(HERE/"baseline.c").read_text()
     seeds=[secrets.randbits(32) for _ in range(3)]
-    baseline=evaluate(best,seeds)
+    baseline=evaluate(best,seeds,"baseline")
     (root/"baseline.c").write_text(best)
     (root/"best.c").write_text(best)
     (root/"metadata.json").write_text(json.dumps({"goal":a.goal,"baseline_seconds":baseline,"seeds":seeds,"sizes":[256,4096,65536],"flags":"-O3 -std=c11 -march=broadwell"},indent=2))
@@ -80,10 +104,12 @@ Optimize for Intel Broadwell AVX2. No main, I/O, globals with mutable state, thr
 {best}
 Recent measurements (seconds per call): {json.dumps(history[-3:])[:2000]}
 Try a materially different optimization. Handle tails and -128 correctly."""
+        log(f"Iteration {i}/{a.iterations}; remaining {remaining/60:.1f} min")
+        log(f"Requesting C code from local GPT on port {env['GPT_PORT']} (effort={env['EFFORT']})")
         row={"iteration":i}
         try:
             r=run(["gpt",prompt],min(900,remaining-60),env=env)
-            if r.returncode: raise ValueError("model failed: "+r.stderr[-500:])
+            if r.returncode: raise ValueError(f"model failed: exit {r.returncode}; see client output above")
             m=re.fullmatch(r"\s*```(?:c|C|c11)?\s*\n(.*?)```\s*",r.stdout,re.S)
             if not m: raise ValueError("expected single fenced C block")
             candidate=m.group(1)
@@ -91,7 +117,8 @@ Try a materially different optimization. Handle tails and -128 correctly."""
             (root/f"candidate-{i:04}.c").write_text(candidate)
             # Fresh seeds and paired incumbent measurement each round.
             seeds=[secrets.randbits(32) for _ in range(3)]
-            old=evaluate(best,seeds);new=evaluate(candidate,seeds)
+            log(f"Candidate saved: candidate-{i:04}.c")
+            old=evaluate(best,seeds,"incumbent");new=evaluate(candidate,seeds,"candidate")
             speed=math.exp(statistics.mean(math.log(x/y) for x,y in zip(old,new)))
             accepted=speed>1.05 and all(y<=x*1.10 for x,y in zip(old,new))
             row.update(old=old,new=new,speedup=speed,accepted=accepted,seeds=seeds)
@@ -100,12 +127,18 @@ Try a materially different optimization. Handle tails and -128 correctly."""
                 (root/"best.c").write_text(best)
         except (ValueError,subprocess.TimeoutExpired,OSError) as e:
             row.update(accepted=False,error=str(e)[:2000])
+        if "error" in row:
+            log("REJECTED: "+row["error"])
+        else:
+            log(f"{'ACCEPTED' if row['accepted'] else 'REJECTED'}: speedup {row['speedup']:.3f}x")
         record(row)
     seeds=[secrets.randbits(32) for _ in range(5)]
-    old=evaluate((HERE/"baseline.c").read_text(),seeds)
-    new=evaluate(best,seeds)
+    log("Final validation with fresh seeds")
+    old=evaluate((HERE/"baseline.c").read_text(),seeds,"final baseline")
+    new=evaluate(best,seeds,"final best")
     speed=math.exp(statistics.mean(math.log(x/y) for x,y in zip(old,new)))
     report={"baseline":old,"best":new,"geomean_speedup":speed,"iterations":len(history),"accepted":sum(x["accepted"] for x in history),"final_seeds":seeds}
     (root/"report.json").write_text(json.dumps(report,indent=2))
+    log(f"Finished. Report: {root / 'report.json'}")
     print(json.dumps(report,indent=2),flush=True)
 if __name__=="__main__":main()
