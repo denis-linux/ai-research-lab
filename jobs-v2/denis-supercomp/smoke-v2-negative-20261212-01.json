@@ -1,0 +1,1 @@
+{"version":2,"script":"printf 'EXPECT_NONZERO\\n'; exit 23","timeout":15}
