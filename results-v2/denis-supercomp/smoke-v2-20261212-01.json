@@ -1,0 +1,1 @@
+{"job_id": "smoke-v2-20261212-01", "host": "denis-supercomp", "started": "2026-12-12T14:17:52.041234+00:00", "finished": "2026-12-12T14:17:52.058183+00:00", "exit_code": 0, "stdout": "V2_SMOKE_OK\n6.17.0-41-generic\nSHELL=/work/job.sh\nRESULT_COMPLETE\n", "stderr": ""}
