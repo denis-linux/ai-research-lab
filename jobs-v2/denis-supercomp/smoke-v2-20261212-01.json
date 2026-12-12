@@ -1,0 +1,5 @@
+{
+  "version": 2,
+  "script": "printf 'V2_SMOKE_OK\\n'; uname -r; printf 'SHELL=%s\\n' \"$0\"; test -r /etc/os-release && echo OS_READ_OK; printf 'RESULT_COMPLETE\\n'",
+  "timeout": 60
+}
