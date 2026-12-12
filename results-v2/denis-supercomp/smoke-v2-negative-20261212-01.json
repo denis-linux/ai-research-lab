@@ -1,0 +1,1 @@
+{"job_id": "smoke-v2-negative-20261212-01", "host": "denis-supercomp", "started": "2026-12-12T14:18:24.935543+00:00", "finished": "2026-12-12T14:18:24.952438+00:00", "exit_code": 23, "stdout": "EXPECT_NONZERO\n", "stderr": ""}
