@@ -105,3 +105,11 @@ Intel Mac — SSH клиент. Apple Silicon M5 — отдельная плат
 - paper-search возвращает реальные записи с DOI/URL либо явную ошибку.
 - github-agent выполняет новый read-only запрос, ответ имеет правильный ID и exit codes.
 - Зафиксировать дату, ветку, commit, версии, параметры, результаты и нерешённые ошибки в README. Не считать непроверенные шаги успешными.
+
+
+## GitHub Agent v2 — установлен, сквозные тесты 12.12.2026
+Сервис github-agent-v2.service (systemd --user) установлен пользователем denis в 17:17:20 MSK, PID 182429 на момент установки. Исходники и установщик: github-agent-v2/worker.py и install.sh в ветке results/test-1797002500. Установленный worker: ~/.local/lib/github-agent-v2/worker.py; state: ~/.local/state/github-agent-v2; unit: ~/.config/systemd/user/github-agent-v2.service. gh и bwrap доступны, gh аутентифицирован. Старый v1 не заменён.
+Очередь: ветка main, jobs-v2/denis-supercomp/ID.json; JSON {"version":2,"script":"echo hello","timeout":60}. Ответ: ветка results/denis-supercomp, results-v2/denis-supercomp/ID.json. Polling 30 s; timeout 1–3600 s; stdout/stderr до 65536 байт каждый; CPUQuota=400%, MemoryMax=8G, TasksMax=128. Локальная резервация ID до запуска и сохранение результата перед отправкой; повторная доставка предусмотрена кодом, но не проверена экспериментально.
+- smoke-v2-20261212-01: 17:17:52 MSK, exit 0, stdout V2_SMOKE_OK, 6.17.0-41-generic, SHELL=/work/job.sh, RESULT_COMPLETE; stderr пуст; 16.949 ms.
+- smoke-v2-negative-20261212-01: 17:18:24 MSK, exit 23, stdout EXPECT_NONZERO; stderr пуст; 16.895 ms.
+Оба ответа реально получены из GitHub. Проверены Bash, доставка задания и результата, ненулевой exit code. Непустой stderr, timeout, восстановление после сбоя, linger после logout, повторная доставка и дедупликация пока не испытаны. Песочница не предоставляет сеть, home, GPU или /mnt/fast; llama-tq ещё не установлен через v2. Следующий шаг: контролируемый рабочий каталог и отдельные разрешённые возможности для сборки и доступа к модели, не останавливая GPT-OSS. Не переустанавливать исправный v2. Диагностика: systemctl --user status github-agent-v2; journalctl --user -u github-agent-v2 -n 100 --no-pager. Откат: systemctl --user disable --now github-agent-v2. Исходник v1 по-прежнему не восстановлен.
