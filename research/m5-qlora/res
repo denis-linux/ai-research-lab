@@ -1,18 +1,37 @@
-low-pc
-   5685e89..7c702c4  main       -> origin/main
-hint: You have divergent branches and need to specify how to reconcile them.
-hint: You can do so by running one of the following commands sometime before
-hint: your next pull:
-hint:
-hint:   git config pull.rebase false  # merge
-hint:   git config pull.rebase true   # rebase
-hint:   git config pull.ff only       # fast-forward only
-hint:
-hint: You can replace "git config" with "git config --global" to set a default
-hint: preference for all repositories. You can also pass --rebase, --no-rebase,
-hint: or --ff-only on the command line to override the configured default per
-hint: invocation.
-fatal: Need to specify how to reconcile divergent branches.
+Last login: Sun Dec 13 17:14:15 on ttys001
 
-[Процесс завершен]
-
+The default interactive shell is now zsh.
+To update your account to use zsh, please run `chsh -s /bin/zsh`.
+For more details, please visit https://support.apple.com/kb/HT208050.
+cab-wsm-0364780:~ 24088318$ cd ~/ai-for-slow-pc && git config pull.rebase true && git pull && bash research/m5-qlora/rag-quick.sh
+Successfully rebased and updated refs/heads/main.
+base 1 12 expected YES got 'NO.\n\n**Explanation:**\n\n- N185 is' correct 0
+base 2 12 expected YES got 'We are given a chain of activation rules and some initial conditions' correct 0
+base 3 12 expected NO got 'To determine whether **N288 can activate**, we' correct 0
+base 4 12 expected NO got 'NO.\n\n**Explanation:**\n\n- N349 activates' correct 0
+base 5 12 expected YES got 'We are given a set of activation rules and need to determine' correct 0
+base 6 12 expected YES got 'NO.\n\n**Explanation:**\n\n- N964 is' correct 0
+base 7 12 expected YES got 'YES.\n\n**Explanation:**\n\n- N919 is' correct 0
+base 8 12 expected NO got 'To determine if **N616 can activate**, we' correct 0
+base 9 12 expected YES got 'We are given a set of activation rules and need to determine' correct 0
+base 10 12 expected NO got 'NO.\n\n**Explanation:**\n\n- Initially, **N3' correct 0
+base 11 12 expected NO got 'We are given a set of activation rules and need to determine' correct 0
+base 12 12 expected NO got 'We are given a set of activation rules and initial conditions.' correct 0
+fewshot 1 12 expected YES got "Let's analyze the rules and determine if **N80" correct 0
+fewshot 2 12 expected YES got 'We are given the following rules and initial state:\n\n- **' correct 0
+fewshot 3 12 expected NO got "Let's analyze the rules and determine if **N28" correct 0
+fewshot 4 12 expected NO got "Let's analyze the rules and determine if **N96" correct 0
+fewshot 5 12 expected YES got 'We are given a set of activation rules and need to determine' correct 0
+fewshot 6 12 expected YES got "Let's analyze the rules and determine if **N55" correct 0
+fewshot 7 12 expected YES got "Let's trace the activation chain step by step based on the" correct 0
+fewshot 8 12 expected NO got "Let's trace the activation chain step by step based on the" correct 0
+fewshot 9 12 expected YES got 'We are given a set of activation rules and need to determine' correct 0
+fewshot 10 12 expected NO got 'Reachable: N322, N910' correct 0
+fewshot 11 12 expected NO got 'We are given a set of activation rules and need to determine' correct 0
+fewshot 12 12 expected NO got "Let's trace the activation chain step by step based on the" correct 0
+Traceback (most recent call last):
+  File "/Users/24088318/m5-rag-test-1797173199/test.py", line 42, in <module>
+    rows=[next(x for x in rows if x[1]==y) for y in ("YES","NO")]
+          ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+StopIteration
+cab-wsm-0364780:ai-for-slow-pc 24088318$ 
