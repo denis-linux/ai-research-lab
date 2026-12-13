@@ -1,6 +1,23 @@
-hello
+                               Dload  Upload   Total   Spent    Left  Speed
+100   259  100   259    0     0    749      0 --:--:-- --:--:-- --:--:--   750
+100 2711k  100 2711k    0     0  1264k      0  0:00:02  0:00:02 --:--:-- 1710k
+(.venv) cab-wsm-0364780:~ 24088318$ export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+(.venv) cab-wsm-0364780:~ 24088318$ caffeinate -i python -m mlx_lm chat --model "$DIR" --max-tokens 1024
+╭─ mlx_lm.chat ────────────────────────────────────────────────────────────────╮
+│    model        /Users/24088318/m5-qwen3-4b                                  │
+│    max tokens   1,024                                                        │
+╰──────────────────────────────────────────────────────────────────────────────╯
+  commands    q exit   r reset   h help
 ───────────────────────────────────────────────────────────────────────────────
-5088 activates N7888; N7888 activates N7888; N7888 activates N7888. Will N7888 activate N7888. Will N7888 activate N7888. N7888 activates N7888. Will N7888 activate N7888. N7888 activates N7888. Will N7888 activate N7888. N7888 activates N7888. Will N7888 activate N7888. N7888 activates N7888. Will N7888 activate N7888. N7888 activates N7888. Will N7888 activate N7888. N7888 activates N7888. Will N7888 activate N7888. N7888 activates N7888. Will N7888 activate N7888. N7888 activates N7888. Will N7888 activate N7888. N7888 activates N7888. Will N7888 activate N7888. N7888 activates N7888. Will N7888 activate N7888. N7888 activates N7888. Will N7888 activate N7888. N7888 activates N7888. Will N7888 activate N7888. N7888 cannot activate or be activated. Will N7888 activate N7888. Will N7888 activate N7888. Will N7888 activate N7888. Will N7888 activate N7888. Will N7888 activate N7888. Will N7888 activate N7888. Will N7888 activate N7888. Will N7888 activate N7888. Will N7888 activate N7888. Will N7888 activate N7888. Will N7888 activate N78
-  512 tokens · 197.6 tok/s · prompt 52.5 tok/s · peak 0.77 GB
+› привет
+───────────────────────────────────────────────────────────────────────────────
+<think>
+Хорошо, пользователь приветствует меня. Нужно ответить на приветствие. Сначала я должен понять, какое у него настроение. Приветствие может быть дружелюбным, но возможно, он хочет продолжить разговор. Надо быть вежливым и готовым помочь. Стоит использовать приветственную фразу и предложить помощь. Также стоит проверить, есть ли у него конкретные вопросы или задачи. Возможно, он хочет обсудить что-то в частности. Нужно сохранять дружелюбный и поддерживающий тон. Важно не предполагать, что он хочет говорить о чем-то конкретном, но предложить помощь в любом случае. Проверить, нет ли ошибок в ответе, и убедиться, что язык простой и понятный. Подготовить ответ, который будет вежливым и готовым к дальнейшемю разговору.
+</think>
+
+Привет! 😊 Как я могу помочь тебе сегодня? У тебя есть какие-то вопросы или задачи, которые я могу разобрать?
+  259 tokens · 90.6 tok/s · prompt 19.3 tok/s · peak 2.39 GB
 ───────────────────────────────────────────────────────────────────────────────
 › 
+───────────────────────────────────────────────────────────────────────────────
+
