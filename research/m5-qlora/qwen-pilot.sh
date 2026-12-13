@@ -37,7 +37,7 @@ def dataset(seed,n,sizes):
     r.shuffle(out); return out
 controls=[("What is 7 + 5? A = 12, B = 13.","A"),("Which is larger? A = 3, B = 9.","B"),("Which is a mammal? A = whale, B = trout.","A"),("Which is a color? A = table, B = blue.","B"),("What is 6 times 4? A = 24, B = 20.","A"),("Which is colder? A = boiling water, B = ice.","B"),("Which is a programming language? A = Python, B = granite.","A"),("Which number is even? A = 7, B = 8.","B"),("What is the opposite of hot? A = cold, B = tall.","A"),("Which is a planet? A = spoon, B = Mars.","B"),("What is 20 minus 3? A = 17, B = 18.","A"),("Which is a fruit? A = iron, B = apple.","B")]
 if sys.argv[1]=="data":
-    for name,n,seed,sizes in [("train",800,17,[4,5,6,7]),("valid",80,29,[4,5,6,7]),("iid",80,37,[4,5,6,7]),("ood",80,43,[8,9,10])]:
+    for name,n,seed,sizes in [("train",800,17,[4,5,6,7]),("valid",80,29,[4,5,6,7]),("iid",40,37,[4,5,6,7]),("ood",40,43,[8,9,10])]:
         Path("data/"+name+".jsonl").write_text("".join(json.dumps(x)+"\n" for x in dataset(seed,n,sizes)))
     sys.exit()
 phase=sys.argv[1]
@@ -60,26 +60,29 @@ for split in ("train_probe","iid","ood","control"):
         pairs=[(q+" Answer A or B only.",a) for q,a in controls]
     else:
         rows=[json.loads(s) for s in Path("data/"+("train" if split=="train_probe" else split)+".jsonl").read_text().splitlines()]
-        if split=="train_probe": rows=rows[:80]
+        if split=="train_probe": rows=rows[:40]
         pairs=[(x["messages"][0]["content"],x["messages"][1]["content"]) for x in rows]
     c=defaultdict(int); start=time.monotonic()
-    for q,a in pairs:
+    for i,(q,a) in enumerate(pairs,1):
         p=tok.apply_chat_template([{"role":"user","content":q}],tokenize=True,add_generation_prompt=True,enable_thinking=False)
         logits=model(mx.array([p]))[0,-1]
         scores=logits[mx.array(ids)].tolist()
         pred="A" if scores[0]>=scores[1] else "B"
         c["correct"]+=pred==a; c["pred_"+pred]+=1; c["true_"+a]+=1
         c["correct_"+a]+=pred==a
+        if i%10==0 or i==len(pairs): print(phase,split,i,len(pairs),"correct",c["correct"],flush=True)
     result[split]=dict(c,total=len(pairs),accuracy=round(c["correct"]/len(pairs),4),seconds=round(time.monotonic()-start,2))
 print(json.dumps({phase:result},indent=2),flush=True)
 Path(phase+".json").write_text(json.dumps(result,indent=2))
 PY
+echo "=== Preparing local data ==="
 python pilot.py data
 python -m mlx_lm lora --help > help.txt
 grep -q -- '--mask-prompt' help.txt || { echo "MLX lacks --mask-prompt"; exit 1; }
+echo "=== Baseline benchmark ==="
 caffeinate -i python -u pilot.py base | tee base.log
-caffeinate -i python -m mlx_lm lora --model "$MODEL" --train --data data --fine-tune-type lora --mask-prompt --num-layers 8 --batch-size 2 --iters 200 --learning-rate 5e-5 --max-seq-length 512 --steps-per-report 10 --steps-per-eval 50 --save-every 50 --adapter-path adapters 2>&1 | tee training.log
-for i in 50 100 200; do
+caffeinate -i python -m mlx_lm lora --model "$MODEL" --train --data data --fine-tune-type lora --mask-prompt --num-layers 8 --batch-size 2 --iters 100 --learning-rate 5e-5 --max-seq-length 512 --steps-per-report 10 --steps-per-eval 50 --save-every 50 --adapter-path adapters 2>&1 | tee training.log
+for i in 50 100; do
   f=$(printf '%07d_adapters.safetensors' "$i")
   caffeinate -i python -u pilot.py "$f" | tee "$f.log"
 done
