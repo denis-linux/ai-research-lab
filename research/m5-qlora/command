@@ -1,0 +1,1 @@
+cd ~/ai-for-slow-pc && git pull && bash research/m5-qlora/qwen-pilot.sh
