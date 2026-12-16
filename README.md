@@ -354,3 +354,6 @@ Strata + Hermes + Qwen3.8-Flash-Next обсуждались как локаль�
 - smoke-v2-20261212-01: 17:17:52 MSK, exit 0, stdout V2_SMOKE_OK, 6.17.0-41-generic, SHELL=/work/job.sh, RESULT_COMPLETE; stderr пуст; 16.949 ms.
 - smoke-v2-negative-20261212-01: 17:18:24 MSK, exit 23, stdout EXPECT_NONZERO; stderr пуст; 16.895 ms.
 Оба ответа реально получены из GitHub. Проверены Bash, доставка задания и результата, ненулевой exit code. Непустой stderr, timeout, восстановление после сбоя, linger после logout, повторная доставка и дедупликация пока не испытаны. Песочница не предоставляет сеть, home, GPU или /mnt/fast; llama-tq ещё не установлен через v2. Следующий шаг: контролируемый рабочий каталог и отдельные разрешённые возможности для сборки и доступа к модели, не останавливая GPT-OSS. Не переустанавливать исправный v2. Диагностика: systemctl --user status github-agent-v2; journalctl --user -u github-agent-v2 -n 100 --no-pager. Откат: systemctl --user disable --now github-agent-v2. Исходник v1 по-прежнему не восстановлен.
+
+## План эксперимента внешнего внимания
+[External attention benchmark](experiments/external-attention/README.md) — сравнение памяти при фиксированной LLM, ещё не выполнено.
